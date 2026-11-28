@@ -88,3 +88,8 @@ CREATE TABLE IF NOT EXISTS schedule_meetings (
  id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL CHECK(owner IN ('Moreno','Cahya')), external_id TEXT NOT NULL, date TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, course TEXT NOT NULL, room TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '', UNIQUE(owner,external_id)
 );
 CREATE INDEX IF NOT EXISTS schedule_meetings_date ON schedule_meetings(date);
+-- Road to PIMNAS: dated milestones on their own calendar tab (see roadmap.js).
+CREATE TABLE IF NOT EXISTS roadmap_items (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL CHECK(owner IN ('Moreno','Cahya')), title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', confirmed INTEGER NOT NULL DEFAULT 0 CHECK(confirmed IN (0,1)), done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS roadmap_items_date ON roadmap_items(date);

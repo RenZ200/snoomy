@@ -9,7 +9,7 @@
   const hash=location.hash.slice(1)||'dashboard';
   if(document.body.dataset.view)scrolled[document.body.dataset.view]=window.scrollY;
   // Real lives at the top of Galeri, so #real opens Galeri.
-  const page=hash==='real'?'gallery':['calendar','todos','budgeting','gallery','game','watch'].includes(hash)?hash:'dashboard';
+  const page=hash==='real'?'gallery':['calendar','pimnas','todos','budgeting','gallery','game','watch'].includes(hash)?hash:'dashboard';
   document.body.dataset.view=page;
   document.body.classList.toggle('budgeting-mode',page==='budgeting');
   for(const section of main.children){
@@ -25,7 +25,7 @@
   if(frame)frame.hidden=page!=='budgeting';
   document.body.classList.toggle('budget-modal-open',page==='budgeting'&&!!frame?.contentDocument?.querySelector('dialog[open]'));
   nav.querySelectorAll('a').forEach(link=>{
-   if(link.hash==='#'+page)link.setAttribute('aria-current','page');
+   if(link.hash==='#'+page||(page==='pimnas'&&link.hash==='#calendar'))link.setAttribute('aria-current','page');
    else link.removeAttribute('aria-current');
   });
   window.scrollTo({top:['real','google-calendar'].includes(hash)?0:scrolled[page]||0,behavior:'instant'});
