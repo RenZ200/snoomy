@@ -103,6 +103,12 @@
  }));
  q('#pimnas-this-month').addEventListener('click', () => { view = today().slice(0, 7); renderMonth(); });
 
- document.addEventListener('snoomy-session', e => { user = e.detail?.user || null; if (user && document.body.dataset.view === 'pimnas') load(); else if (loaded) render(); });
- document.addEventListener('snoomy-route', e => { if (e.detail.page === 'pimnas') load(); });
+ // Moreno's own plan: the tab only shows for the Moreno profile.
+ const allowed = () => user === 'Moreno';
+ const gate = () => {
+  document.body.classList.toggle('pimnas-allowed', allowed());
+  if (document.body.dataset.view === 'pimnas' && user && !allowed()) location.hash = '#calendar';
+ };
+ document.addEventListener('snoomy-session', e => { const was = user; user = e.detail?.user || null; gate(); if (allowed() && document.body.dataset.view === 'pimnas' && (!loaded || was !== user)) load(); });
+ document.addEventListener('snoomy-route', e => { gate(); if (e.detail.page === 'pimnas' && allowed()) load(); });
 })();

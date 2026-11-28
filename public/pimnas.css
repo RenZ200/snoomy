@@ -1,4 +1,6 @@
-/* Road to PIMNAS tab */
+/* Road to PIMNAS tab (Moreno only: the tabs show once pimnas.js marks the body) */
+body:not(.pimnas-allowed) .schedule-tabs{display:none!important}
+body:not(.pimnas-allowed) #pimnas{display:none!important}
 .schedule-tabs{display:inline-flex;gap:5px;background:#e9e3d6;padding:4px;border-radius:12px;margin:0 0 18px}
 .schedule-tabs a{font-size:13px;font-weight:800;text-decoration:none;padding:7px 14px;border-radius:9px}
 .schedule-tabs a[aria-current=page]{background:var(--plum);color:var(--cream)}

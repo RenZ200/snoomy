@@ -1,7 +1,8 @@
 import { Router } from 'express';
 
-// "Road to PIMNAS": dated milestones on their own calendar tab. Both profiles can see every
-// milestone; only its owner can change or delete it (the same rule as class schedules).
+// "Road to PIMNAS": dated milestones on their own calendar tab. It is Moreno's own plan, so
+// only the Moreno profile can see or change it; Cahya gets 403 and never sees the tab.
+const allowed = ['Moreno'];
 const bad = (message, status = 400) => { const e = Error(message); e.status = status; throw e; };
 const text = (v, name, max, optional = false) => {
  if (typeof v !== 'string' || v.trim().length > max || (!optional && !v.trim())) bad(`${name} tidak valid (maksimal ${max} karakter).`);
@@ -47,6 +48,7 @@ const row = r => ({ id: Number(r.id), owner: r.owner, title: r.title, date: r.da
 
 export function mountRoadmap(app, db) {
  const router = Router();
+ router.use((req, res, next) => { if (!allowed.includes(req.user)) bad('Road to PIMNAS hanya untuk Moreno.', 403); next(); });
  const mine = async (req) => {
   if (!/^[1-9]\d*$/.test(req.params.id)) bad('ID tidak valid.');
   const found = await db.prepare('SELECT * FROM roadmap_items WHERE id=?').get(req.params.id);
@@ -54,7 +56,7 @@ export function mountRoadmap(app, db) {
   if (found.owner !== req.user) bad('Hanya pemilik yang bisa mengubah agenda ini.', 403);
   return found;
  };
- router.get('/', async (req, res) => res.json((await db.prepare('SELECT * FROM roadmap_items ORDER BY date,time,id').all()).map(row)));
+ router.get('/', async (req, res) => res.json((await db.prepare('SELECT * FROM roadmap_items WHERE owner=? ORDER BY date,time,id').all(req.user)).map(row)));
  router.post('/', async (req, res) => {
   const m = validateMilestone(req.body);
   const r = await db.prepare('INSERT INTO roadmap_items(owner,title,date,time,note,confirmed,done) VALUES(?,?,?,?,?,?,?)').run(req.user, m.title, m.date, m.time, m.note, m.confirmed, m.done);
