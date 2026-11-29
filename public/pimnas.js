@@ -9,6 +9,7 @@
  const label = d => { const [y, m, day] = d.split('-').map(Number); return `${day} ${months[m - 1].slice(0, 3)} ${y}`; };
  const daysUntil = d => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
  let user = null, items = [], loaded = false;
+ const NIRASAP_MARK = 'Finalisasi konsep NIRASAP untuk PKM-KC';
  let view = today().slice(0, 7); // YYYY-MM shown in the month grid
  const say = msg => (typeof toast === 'function' ? toast(msg) : alert(msg));
 
@@ -25,7 +26,9 @@
 
  function render() {
   const mine = items.filter(i => i.owner === user);
-  q('#pimnas-start').hidden = !loaded || !user || mine.length > 0;
+  // Offer the NIRASAP plan until it is in (it replaces the general plan's open milestones).
+  q('#pimnas-start').hidden = !loaded || !user || mine.some(i => i.title === NIRASAP_MARK);
+  q('#pimnas-start').textContent = mine.length ? 'Ganti ke rencana NIRASAP' : 'Isi rencana NIRASAP PKM-KC 2027';
   const next = items.find(i => !i.done && i.date >= today());
   q('#pimnas-next').innerHTML = next
    ? `<span class="pimnas-count">${daysUntil(next.date) === 0 ? 'Hari ini' : `${daysUntil(next.date)} hari lagi`}</span><strong>${esc(next.title)}</strong><small>${label(next.date)}${next.confirmed ? '' : ' · perkiraan'}</small>`
@@ -34,7 +37,7 @@
   q('#pimnas-progress').value = items.length ? Math.round(done / items.length * 100) : 0;
   q('#pimnas-progress-label').textContent = items.length ? `${done} dari ${items.length} selesai` : '';
   renderMonth();
-  q('#pimnas-list').innerHTML = items.length ? items.map(card).join('') : '<p class="empty">Belum ada agenda. Isi rencana PKM-KC 2027 atau tambah agenda sendiri.</p>';
+  q('#pimnas-list').innerHTML = items.length ? items.map(card).join('') : '<p class="empty">Belum ada agenda. Isi rencana NIRASAP PKM-KC 2027 atau tambah agenda sendiri.</p>';
  }
 
  function renderMonth() {
@@ -94,7 +97,8 @@
  });
  q('#pimnas-add').addEventListener('click', () => open());
  q('#pimnas-start').addEventListener('click', async () => {
-  try { const r = await call('/template', 'POST', { name: 'pkm-kc-2027' }); say(`${r.added} agenda PKM-KC 2027 ditambahkan.`); const n = items.length ? null : '2026-12'; await load(); if (n) { view = today().slice(0, 7); renderMonth(); } }
+  if (items.some(i => i.owner === user) && !confirm('Agenda rencana lama yang belum dicentang akan diganti dengan rencana NIRASAP. Agenda buatanmu sendiri dan yang sudah selesai tetap ada. Lanjut?')) return;
+  try { const r = await call('/template', 'POST', { name: 'nirasap-pkm-kc-2027' }); say(`${r.added} agenda NIRASAP ditambahkan${r.todo ? ', plus pengingat aplikasi tim di To-do' : ''}.`); await load(); view = today().slice(0, 7); renderMonth(); }
   catch (err) { say(err.message); }
  });
  section.querySelectorAll('[data-pimnas-step]').forEach(b => b.addEventListener('click', () => {
