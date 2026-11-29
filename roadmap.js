@@ -77,6 +77,20 @@ export const NIRASAP_APP_TODO = { title: 'Rencanakan aplikasi tim PKM NIRASAP: a
 
 const row = r => ({ id: Number(r.id), owner: r.owner, title: r.title, date: r.date, time: r.time, note: r.note, confirmed: Number(r.confirmed), done: Number(r.done) });
 
+// Puts each open milestone on the shared to-do list as one of Moreno's tasks, dated the same day, so it
+// reaches the phone reminders the to-do list feeds. A milestone already there (same title) is skipped.
+export const todoTitle = title => `PKM-KC: ${title}`;
+async function copyToTodos(db, owner) {
+ let added = 0;
+ for (const m of await db.prepare('SELECT * FROM roadmap_items WHERE owner=? AND done=0 ORDER BY date,time,id').all(owner)) {
+  const title = todoTitle(m.title);
+  if (await db.prepare('SELECT id FROM tasks WHERE title=?').get(title)) continue;
+  await db.prepare('INSERT INTO tasks(title,deadline,assignee,priority) VALUES(?,?,?,?)').run(title, m.date, owner, 'Sedang');
+  added++;
+ }
+ return added;
+}
+
 export function mountRoadmap(app, db) {
  const router = Router();
  router.use((req, res, next) => { if (!allowed.includes(req.user)) bad('Road to PIMNAS hanya untuk Moreno.', 403); next(); });
@@ -115,8 +129,11 @@ export function mountRoadmap(app, db) {
   const t = NIRASAP_APP_TODO;
   const has = await db.prepare('SELECT id FROM tasks WHERE title=?').get(t.title);
   if (!has) await db.prepare('INSERT INTO tasks(title,deadline,assignee,priority) VALUES(?,?,?,?)').run(t.title, t.deadline, t.assignee, t.priority);
-  res.status(201).json({ added, removed, todo: !has });
+  const todos = await copyToTodos(db, req.user);
+  res.status(201).json({ added, removed, todo: !has, todos });
  });
+ // Copies the open milestones to the to-do list (for a plan that was filled before this existed).
+ router.post('/todos', async (req, res) => res.status(201).json({ added: await copyToTodos(db, req.user) }));
  router.put('/:id', async (req, res) => {
   const found = await mine(req);
   const m = validateMilestone({ ...row(found), ...req.body });

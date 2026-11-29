@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PKM_KC_2027, NIRASAP_PKM_KC_2027, NIRASAP_APP_TODO } from '../roadmap.js';
+import { PKM_KC_2027, NIRASAP_PKM_KC_2027, NIRASAP_APP_TODO, todoTitle } from '../roadmap.js';
 
 test('Road to PIMNAS: Moreno only, template, validation, done toggle', async () => {
  const temp = mkdtempSync(join(tmpdir(), 'snoomy-roadmap-'));
@@ -19,9 +19,15 @@ test('Road to PIMNAS: Moreno only, template, validation, done toggle', async () 
   assert.equal((await request('/roadmap/template', 'POST', { name: 'lain' }, moreno)).status, 400);
   const seeded = await request('/roadmap/template', 'POST', { name: 'nirasap-pkm-kc-2027' }, moreno);
   assert.equal(seeded.status, 201); assert.equal(seeded.body.added, NIRASAP_PKM_KC_2027.length); assert.equal(seeded.body.todo, true);
+  assert.equal(seeded.body.todos, NIRASAP_PKM_KC_2027.length);
+  let pkmTodos = (await request('/state', 'GET', undefined, moreno)).body.tasks.filter(t => t.title.startsWith('PKM-KC: '));
+  assert.equal(pkmTodos.length, NIRASAP_PKM_KC_2027.length);
+  assert.ok(pkmTodos.every(t => t.assignee === 'Moreno' && NIRASAP_PKM_KC_2027.some(m => todoTitle(m.title) === t.title && m.date === t.deadline)));
+  assert.equal((await request('/roadmap/todos', 'POST', {}, moreno)).body.added, 0);
+  assert.equal((await request('/roadmap/todos', 'POST', {}, cahya)).status, 403);
   // Filling again replaces the open milestones instead of doubling them, and adds no second to-do.
   const again = await request('/roadmap/template', 'POST', { name: 'nirasap-pkm-kc-2027' }, moreno);
-  assert.equal(again.body.removed, NIRASAP_PKM_KC_2027.length); assert.equal(again.body.todo, false);
+  assert.equal(again.body.removed, NIRASAP_PKM_KC_2027.length); assert.equal(again.body.todo, false); assert.equal(again.body.todos, 0);
   let todos = (await request('/state', 'GET', undefined, moreno)).body.tasks;
   assert.equal(todos.filter(t => t.title === NIRASAP_APP_TODO.title && t.assignee === 'Moreno').length, 1);
   let list = (await request('/roadmap', 'GET', undefined, moreno)).body;

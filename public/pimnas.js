@@ -29,6 +29,7 @@
   // Offer the NIRASAP plan until it is in (it replaces the general plan's open milestones).
   q('#pimnas-start').hidden = !loaded || !user || mine.some(i => i.title === NIRASAP_MARK);
   q('#pimnas-start').textContent = mine.length ? 'Ganti ke rencana NIRASAP' : 'Isi rencana NIRASAP PKM-KC 2027';
+  q('#pimnas-todos').hidden = !loaded || !mine.some(i => !i.done);
   const next = items.find(i => !i.done && i.date >= today());
   q('#pimnas-next').innerHTML = next
    ? `<span class="pimnas-count">${daysUntil(next.date) === 0 ? 'Hari ini' : `${daysUntil(next.date)} hari lagi`}</span><strong>${esc(next.title)}</strong><small>${label(next.date)}${next.confirmed ? '' : ' · perkiraan'}</small>`
@@ -96,9 +97,13 @@
   try { await call('/' + b.dataset.id, 'PUT', { done: b.checked ? 1 : 0 }); await load(); } catch (err) { say(err.message); b.checked = !b.checked; }
  });
  q('#pimnas-add').addEventListener('click', () => open());
+ q('#pimnas-todos').addEventListener('click', async () => {
+  try { const r = await call('/todos', 'POST', {}); say(r.added ? `${r.added} agenda masuk To-do.` : 'Semua agenda sudah ada di To-do.'); }
+  catch (err) { say(err.message); }
+ });
  q('#pimnas-start').addEventListener('click', async () => {
   if (items.some(i => i.owner === user) && !confirm('Agenda rencana lama yang belum dicentang akan diganti dengan rencana NIRASAP. Agenda buatanmu sendiri dan yang sudah selesai tetap ada. Lanjut?')) return;
-  try { const r = await call('/template', 'POST', { name: 'nirasap-pkm-kc-2027' }); say(`${r.added} agenda NIRASAP ditambahkan${r.todo ? ', plus pengingat aplikasi tim di To-do' : ''}.`); await load(); view = today().slice(0, 7); renderMonth(); }
+  try { const r = await call('/template', 'POST', { name: 'nirasap-pkm-kc-2027' }); say(`${r.added} agenda NIRASAP ditambahkan, ${r.todos} masuk To-do${r.todo ? ', plus pengingat aplikasi tim' : ''}.`); await load(); view = today().slice(0, 7); renderMonth(); }
   catch (err) { say(err.message); }
  });
  section.querySelectorAll('[data-pimnas-step]').forEach(b => b.addEventListener('click', () => {
